@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { ExternalLink, Eye, Loader2, Send } from "lucide-react";
+import { ExternalLink, Eye, Loader2, RefreshCw, Send } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,19 +24,25 @@ import { DaysDialog } from "@/components/reports/days-dialog";
 import { EmailStatusBadge } from "@/components/reports/status-badge";
 import { API_URL, fileUrl, getErrorMessage } from "@/lib/axios";
 import { formatDate, monthLabel } from "@/lib/format";
+import { rulesEqual } from "@/lib/rules";
 import { getInitials } from "@/lib/utils";
 import { useEmployeeStore } from "@/store/useEmployeeStore";
 import { useReportStore } from "@/store/useReportStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import type { EmployeeReport } from "@/types";
 
 export default function ReportDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { report, reportLoading, reportError, fetchReport, sendToEmployee } = useReportStore();
+  const { report, reportError, fetchReport, sendToEmployee, recalculateReport } = useReportStore();
   const employees = useEmployeeStore((s) => s.employees);
   const fetchEmployees = useEmployeeStore((s) => s.fetchEmployees);
+  const settings = useSettingsStore((s) => s.settings);
+  const fetchSettings = useSettingsStore((s) => s.fetchSettings);
 
   const [detail, setDetail] = useState<EmployeeReport | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [recalcOpen, setRecalcOpen] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -45,7 +51,8 @@ export default function ReportDetailPage() {
   useEffect(() => {
     fetchReport(id);
     fetchEmployees();
-  }, [id, fetchReport, fetchEmployees]);
+    fetchSettings();
+  }, [id, fetchReport, fetchEmployees, fetchSettings]);
 
   const empMap = useMemo(() => new Map(employees.map((e) => [e._id, e])), [employees]);
   const current = report && report._id === id ? report : null;
@@ -73,6 +80,28 @@ export default function ReportDetailPage() {
   const sentCount = current.records.filter((r) => r.email.status === "sent").length;
   const unsentCount = current.records.length - sentCount;
   const rules = current.rulesSnapshot;
+  const rulesChanged = !!settings && !rulesEqual(settings, rules);
+
+  async function recalculate() {
+    setRecalcOpen(false);
+    setRecalculating(true);
+    try {
+      const { changedEmployees, emailsReset } = await recalculateReport(current!._id);
+      if (changedEmployees === 0) {
+        toast.success("Recalculated. No results changed.");
+      } else {
+        const people = `${changedEmployees} employee${changedEmployees === 1 ? "" : "s"} changed`;
+        const resent = emailsReset
+          ? `; ${emailsReset} already-emailed report${emailsReset === 1 ? " is" : "s are"} marked unsent so you can resend`
+          : "";
+        toast.success(`Recalculated. ${people}${resent}.`);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setRecalculating(false);
+    }
+  }
 
   async function sendOne(rec: EmployeeReport) {
     setBusy(true);
@@ -136,11 +165,27 @@ export default function ReportDetailPage() {
             {rules.shortLeaveArrivalUntil} or leaving before {rules.earlyCheckoutBefore}
           </p>
         </div>
-        <Button disabled={busy || unsentCount === 0} onClick={() => setConfirmOpen(true)}>
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-          {unsentCount === 0 ? "All emails sent" : `Send to ${unsentCount} unsent`}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={busy || recalculating} onClick={() => setRecalcOpen(true)}>
+            {recalculating ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+            Recalculate
+          </Button>
+          <Button disabled={busy || recalculating || unsentCount === 0} onClick={() => setConfirmOpen(true)}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+            {unsentCount === 0 ? "All emails sent" : `Send to ${unsentCount} unsent`}
+          </Button>
+        </div>
       </div>
+
+      {rulesChanged && (
+        <div className="flex flex-col gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          <span>Your rules have changed since this report was generated, so these results are out of date.</span>
+          <Button size="sm" variant="outline" disabled={busy || recalculating} onClick={() => setRecalcOpen(true)}>
+            <RefreshCw className="size-4" />
+            Recalculate now
+          </Button>
+        </div>
+      )}
 
       {progress && (
         <Card>
@@ -287,7 +332,7 @@ export default function ReportDetailPage() {
                       >
                         <ExternalLink className="size-4" />
                       </Button>
-                      <Button variant="outline" size="sm" disabled={busy} onClick={() => sendOne(rec)}>
+                      <Button variant="outline" size="sm" disabled={busy || recalculating} onClick={() => sendOne(rec)}>
                         {activeId === rec.employee ? (
                           <Loader2 className="size-4 animate-spin" />
                         ) : (
@@ -318,6 +363,23 @@ export default function ReportDetailPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={sendAll}>Send emails</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={recalcOpen} onOpenChange={setRecalcOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Recalculate with your current rules?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Every employee&apos;s days are re-checked against the rules saved in Settings. If someone who was
+              already emailed gets different results, they are marked as unsent so you can send them the
+              corrected report. Nothing is emailed automatically.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={recalculate}>Recalculate</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

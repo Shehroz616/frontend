@@ -16,6 +16,7 @@ interface ReportState {
   uploadReport: (file: File) => Promise<Report>;
   deleteReport: (id: string) => Promise<void>;
   sendToEmployee: (reportId: string, employeeId: string) => Promise<SendResult>;
+  recalculateReport: (id: string) => Promise<{ changedEmployees: number; emailsReset: number }>;
 }
 
 export const useReportStore = create<ReportState>((set) => ({
@@ -88,5 +89,12 @@ export const useReportStore = create<ReportState>((set) => ({
       };
     });
     return result;
+  },
+  recalculateReport: async (id) => {
+    const { data } = await api.post<{ report: Report; changedEmployees: number; emailsReset: number }>(
+      `/reports/${id}/recalculate`
+    );
+    set({ report: data.report });
+    return { changedEmployees: data.changedEmployees, emailsReset: data.emailsReset };
   },
 }));
