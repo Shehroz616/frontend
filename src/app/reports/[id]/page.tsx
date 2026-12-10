@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { ExternalLink, Eye, Loader2, RefreshCw, Send } from "lucide-react";
+import { ExternalLink, Eye, Loader2, RefreshCw, Send, Download } from "lucide-react";
+import { downloadFile } from "@/lib/download";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +32,7 @@ import { useReportStore } from "@/store/useReportStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import type { EmployeeReport } from "@/types";
 
-export default function ReportDetailPage() {
+function ReportDetailContent() {
   const { id } = useParams<{ id: string }>();
   const { report, reportError, fetchReport, sendToEmployee, recalculateReport } = useReportStore();
   const employees = useEmployeeStore((s) => s.employees);
@@ -47,6 +48,7 @@ export default function ReportDetailPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const cancelRef = useRef(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     fetchReport(id);
@@ -100,6 +102,18 @@ export default function ReportDetailPage() {
       toast.error(getErrorMessage(err));
     } finally {
       setRecalculating(false);
+    }
+  }
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      const mm = String(current!.month).padStart(2, "0");
+      await downloadFile(`/reports/${current!._id}/export`, `attendance-${current!.year}-${mm}.xlsx`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -166,6 +180,10 @@ export default function ReportDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={exporting} onClick={exportExcel}>
+            {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+            Export Excel
+          </Button>
           <Button variant="outline" disabled={busy || recalculating} onClick={() => setRecalcOpen(true)}>
             {recalculating ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
             Recalculate
@@ -384,5 +402,21 @@ export default function ReportDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+export default function ReportDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <ReportDetailContent />
+    </Suspense>
   );
 }
