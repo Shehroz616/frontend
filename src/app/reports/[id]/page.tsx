@@ -292,6 +292,7 @@ function ReportDetailContent() {
               <TableHead className="text-center">Attended</TableHead>
               <TableHead className="text-center">Late</TableHead>
               <TableHead className="text-center">Absent</TableHead>
+              <TableHead className="text-center">Leave</TableHead>
               <TableHead className="text-center">Short leave</TableHead>
               <TableHead className="text-center">Warnings</TableHead>
               <TableHead>Email</TableHead>
@@ -318,6 +319,7 @@ function ReportDetailContent() {
                   <TableCell className="text-center">{rec.summary.present}</TableCell>
                   <TableCell className="text-center">{rec.summary.late || "—"}</TableCell>
                   <TableCell className="text-center">{rec.summary.absent || "—"}</TableCell>
+                  <TableCell className="text-center">{rec.summary.leave || "—"}</TableCell>
                   <TableCell className="text-center">{rec.summary.shortLeave || "—"}</TableCell>
                   <TableCell className="text-center">{rec.summary.warning || "—"}</TableCell>
                   <TableCell>

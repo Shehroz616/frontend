@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a valid time");
 
+const credit = z.number().min(0, "Cannot be negative");
+
 export const settingsFormSchema = z
   .object({
     lateAfter: time,
@@ -10,6 +12,14 @@ export const settingsFormSchema = z
     earlyCheckoutBefore: time,
     checkoutOnlyCutoff: time,
     weeklyOffDays: z.array(z.number().int().min(0).max(6)),
+    credits: z.object({
+      total: credit,
+      late: credit,
+      shortLeave: credit,
+      absent: credit,
+      leave: credit,
+      warning: credit,
+    }),
   })
   // zero-padded HH:mm strings compare correctly as plain text
   .refine((s) => s.lateAfter <= s.shortLeaveArrivalFrom, {

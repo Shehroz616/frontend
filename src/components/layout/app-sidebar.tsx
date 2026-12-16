@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { FileText, Fingerprint, LayoutDashboard, Settings, Users } from "lucide-react";
+import { FileText, Fingerprint, LayoutDashboard, Settings, Users, CalendarOff } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,6 +18,7 @@ import {
 const items = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
   { title: "Employees", href: "/employees", icon: Users },
+  { title: "Leaves", href: "/leaves", icon: CalendarOff },
   { title: "Reports", href: "/reports", icon: FileText },
   { title: "Settings", href: "/settings", icon: Settings },
 ];

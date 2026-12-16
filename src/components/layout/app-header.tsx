@@ -8,6 +8,7 @@ const titles: [string, string][] = [
   ["/employees", "Employees"],
   ["/reports", "Reports"],
   ["/settings", "Settings"],
+  ["/leaves", "Leaves"]
 ];
 
 export function AppHeader() {

@@ -10,6 +10,16 @@ export interface Employee {
   updatedAt: string;
 }
 
+export interface CreditRules {
+  total: number;
+  late: number;
+  shortLeave: number;
+  absent: number;
+  warning: number;
+  leave: number;
+}
+
+
 export interface Rules {
   lateAfter: string;
   shortLeaveArrivalFrom: string;
@@ -17,6 +27,7 @@ export interface Rules {
   earlyCheckoutBefore: string;
   checkoutOnlyCutoff: string;
   weeklyOffDays: number[]; // 0 = Sunday ... 6 = Saturday
+  credits: CreditRules;
 }
 
 export interface Settings extends Rules {
@@ -24,7 +35,7 @@ export interface Settings extends Rules {
   updatedAt: string;
 }
 
-export type DayStatus = "present" | "late" | "absent" | "warning" | "short_leave" | "off";
+export type DayStatus = "present" | "late" | "absent" | "leave" | "warning" | "short_leave" | "off";
 
 export interface DayRecord {
   date: string; // YYYY-MM-DD
@@ -41,6 +52,7 @@ export interface Summary {
   warning: number;
   shortLeave: number;
   off: number;
+  leave?: number;
 }
 
 export interface EmailState {
@@ -93,4 +105,35 @@ export interface SendResult {
   email?: string;
   status: "sent" | "failed";
   error?: string;
+}
+
+export type LeaveStatus = "pending" | "approved" | "rejected";
+
+export interface LeaveEmployee {
+  _id: string;
+  name: string;
+  machineId: string;
+  email: string;
+  image?: string;
+}
+
+export interface Leave {
+  _id: string;
+  employee: LeaveEmployee | null; // null if the employee was deleted
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // inclusive
+  status: LeaveStatus;
+  source: "manual" | "slack";
+  note?: string;
+  slack?: { text?: string; postedOn?: string };
+  createdAt: string;
+}
+
+export interface SlackSyncResult {
+  scanned: number;
+  imported: number;
+  alreadyImported: number;
+  alreadyCovered: number;
+  ignored: number;
+  skipped: { postedOn: string; text: string; reason: string }[];
 }

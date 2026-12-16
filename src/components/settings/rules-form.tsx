@@ -47,6 +47,32 @@ function TimeField({
   );
 }
 
+function NumberField({
+  id,
+  label,
+  hint,
+  error,
+  registration,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  registration: UseFormRegisterReturn;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} type="number" min={0} step="any" className="max-w-32" {...registration} />
+      {error ? (
+        <p className="text-sm text-destructive">{error}</p>
+      ) : (
+        hint && <p className="text-xs text-muted-foreground">{hint}</p>
+      )}
+    </div>
+  );
+}
+
 export function RulesForm({ settings }: { settings: Settings }) {
   const saveSettings = useSettingsStore((s) => s.saveSettings);
   const resetSettings = useSettingsStore((s) => s.resetSettings);
@@ -67,6 +93,7 @@ export function RulesForm({ settings }: { settings: Settings }) {
       earlyCheckoutBefore: settings.earlyCheckoutBefore,
       checkoutOnlyCutoff: settings.checkoutOnlyCutoff,
       weeklyOffDays: settings.weeklyOffDays,
+      credits: settings.credits,
     },
   });
   const offDays = watch("weeklyOffDays");
@@ -185,6 +212,55 @@ export function RulesForm({ settings }: { settings: Settings }) {
                 </Button>
               ))}
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Credits</CardTitle>
+            <CardDescription>
+              Every employee gets this many credits each month. Each late, short-leave or absent day deducts
+              credits. A negative balance means they are over the limit.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            <NumberField
+              id="credits-total"
+              label="Credits per month"
+              error={errors.credits?.total?.message}
+              registration={register("credits.total", { valueAsNumber: true })}
+            />
+            <NumberField
+              id="credits-late"
+              label="Deduct per late day"
+              error={errors.credits?.late?.message}
+              registration={register("credits.late", { valueAsNumber: true })}
+            />
+            <NumberField
+              id="credits-short-leave"
+              label="Deduct per short leave"
+              error={errors.credits?.shortLeave?.message}
+              registration={register("credits.shortLeave", { valueAsNumber: true })}
+            />
+            <NumberField
+              id="credits-absent"
+              label="Deduct per absent day"
+              error={errors.credits?.absent?.message}
+              registration={register("credits.absent", { valueAsNumber: true })}
+            />
+            <NumberField
+              id="credits-leave"
+              label="Deduct per leave day"
+              error={errors.credits?.leave?.message}
+              registration={register("credits.leave", { valueAsNumber: true })}
+            />
+            <NumberField
+              id="credits-warning"
+              label="Deduct per warning"
+              hint="0 = no deduction"
+              error={errors.credits?.warning?.message}
+              registration={register("credits.warning", { valueAsNumber: true })}
+            />
           </CardContent>
         </Card>
 
