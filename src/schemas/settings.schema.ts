@@ -19,6 +19,7 @@ export const settingsFormSchema = z
       absent: credit,
       leave: credit,
       warning: credit,
+      noReport: credit,
     }),
   })
   // zero-padded HH:mm strings compare correctly as plain text

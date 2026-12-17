@@ -8,6 +8,7 @@ function creditsEqual(a?: CreditRules, b?: CreditRules) {
     a.shortLeave === b.shortLeave &&
     a.absent === b.absent &&
     a.leave === b.leave &&
+    a.noReport === b.noReport &&
     a.warning === b.warning
   );
 }

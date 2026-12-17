@@ -205,6 +205,14 @@ function ReportDetailContent() {
         </div>
       )}
 
+      {current.notices && current.notices.length > 0 && (
+        <div className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          {current.notices.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
+      )}
+
       {progress && (
         <Card>
           <CardContent className="space-y-2 py-4">
@@ -295,6 +303,7 @@ function ReportDetailContent() {
               <TableHead className="text-center">Leave</TableHead>
               <TableHead className="text-center">Short leave</TableHead>
               <TableHead className="text-center">Warnings</TableHead>
+              <TableHead className="text-center">No report</TableHead>
               <TableHead>Email</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -322,6 +331,7 @@ function ReportDetailContent() {
                   <TableCell className="text-center">{rec.summary.leave || "—"}</TableCell>
                   <TableCell className="text-center">{rec.summary.shortLeave || "—"}</TableCell>
                   <TableCell className="text-center">{rec.summary.warning || "—"}</TableCell>
+                  <TableCell className="text-center">{rec.summary.noReport || "—"}</TableCell>
                   <TableCell>
                     <EmailStatusBadge email={rec.email} />
                     {rec.email.status === "failed" && rec.email.error && (

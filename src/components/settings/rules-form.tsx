@@ -255,6 +255,12 @@ export function RulesForm({ settings }: { settings: Settings }) {
               registration={register("credits.leave", { valueAsNumber: true })}
             />
             <NumberField
+              id="credits-no-report"
+              label="Deduct per missing daily report"
+              error={errors.credits?.noReport?.message}
+              registration={register("credits.noReport", { valueAsNumber: true })}
+            />
+            <NumberField
               id="credits-warning"
               label="Deduct per warning"
               hint="0 = no deduction"

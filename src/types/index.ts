@@ -17,6 +17,7 @@ export interface CreditRules {
   absent: number;
   warning: number;
   leave: number;
+  noReport: number;
 }
 
 
@@ -35,7 +36,7 @@ export interface Settings extends Rules {
   updatedAt: string;
 }
 
-export type DayStatus = "present" | "late" | "absent" | "leave" | "warning" | "short_leave" | "off";
+export type DayStatus = "present" | "late" | "absent" | "leave" | "warning" | "no_report" | "short_leave" | "off";
 
 export interface DayRecord {
   date: string; // YYYY-MM-DD
@@ -53,6 +54,7 @@ export interface Summary {
   shortLeave: number;
   off: number;
   leave?: number;
+  noReport?: number;
 }
 
 export interface EmailState {
@@ -86,6 +88,7 @@ export interface Report {
   unmatched: PersonRef[]; // in the Excel file, but not added as employees
   missingFromFile: PersonRef[]; // active employees not found in the file
   createdAt: string;
+  notices?: string[];
 }
 
 export interface ReportListItem {
