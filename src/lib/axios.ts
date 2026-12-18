@@ -1,6 +1,9 @@
 import axios from "axios";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+// In production the browser calls its own address and Vercel forwards /api to the backend.
+// Locally it talks to the backend directly.
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:5000");
 
 // withCredentials lets the browser send the sign-in cookie to the backend
 export const api = axios.create({ baseURL: `${API_URL}/api`, withCredentials: true });
