@@ -2,7 +2,26 @@ import axios from "axios";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
-export const api = axios.create({ baseURL: `${API_URL}/api` });
+// withCredentials lets the browser send the sign-in cookie to the backend
+export const api = axios.create({ baseURL: `${API_URL}/api`, withCredentials: true });
+
+// The auth shell registers what should happen when the session ends
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => {
+  onUnauthorized = fn;
+};
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // a 401 anywhere except the sign-in form itself means the session has ended
+    const url: string = error?.config?.url ?? "";
+    if (axios.isAxiosError(error) && error.response?.status === 401 && !url.includes("/auth/login")) {
+      onUnauthorized?.();
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Turns a stored path like "/uploads/employees/abc.jpg" into a full URL
 export const fileUrl = (path?: string | null) => (path ? `${API_URL}${path}` : undefined);
